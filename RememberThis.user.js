@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         RememberTitles
-// @version      1.6
+// @version      1.6.1
 // @description  Remember media titles and mark them
 // @match        https://sukebei.nyaa.si/*
 // @match        https://supjav.com/ja/*
@@ -28,7 +28,7 @@
   const google_search='https://www.google.com/search?q='
   const jav_search='https://supjav.com/ja/?s=';
 
-  const r_novel = /^[#+]*(?:완\)|완결\)|[[(].*?[\])])?\s*((?:-[0-9]{1,9})*[「【0-9A-Za-z]*[a-zA-Z가-힣]+[^@]*?)(?:[@ⓒ].*|v\.?\d+.*|(?:\d*[ 권화]?\s*[-~ㅡ_]\s*\d+[ 권화]?).*|완|완결|\(완\)|完)?$/;
+  const r_novel = /^[#+]*(?:완\)|신규\)|완결\)|[[(].*?[\])])?\s*((?:-[0-9]{1,9})*[「【0-9A-Za-z]*[a-zA-Z가-힣]+[^@]*?)(?:[@ⓒ].*|v\.?\d+.*|(?:\d*[ 권화]?\s*[-~ㅡ_]\s*\d+[ 권화]?).*|완|완결|\(완\)|完)?$/;
   const r_av = /(?:(fc2)[ _-]?(?:ppv)?[ _-](\d+))|ppv[ _-](\d+)|(\d*[a-zA-Z]+\d*)[-_](\d+)/i;
   const r_oldav = /(\d+[_-]\d+)-(1pon|carib|10mu|paco)/i;
   const av_prefix = '(AV) ';
