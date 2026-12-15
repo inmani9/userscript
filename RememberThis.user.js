@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         RememberTitles
-// @version      1.6.2
+// @version      1.6.3
 // @description  Remember media titles and mark them
 // @match        https://sukebei.nyaa.si/*
 // @match        https://supjav.com/ja/*
@@ -351,7 +351,7 @@
   const _iconSVG = {
     'search': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M11.742 10.344a6 6 0 1 0-1.397 1.398l3.85 3.85 1.397-1.397-3.85-3.85zM6.5 11a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>',
     'copy': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><rect x="2.75" y="1.75" width="7" height="8.5" rx="1.25" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="5" width="8" height="9.5" rx="1.5"/></svg>',
-    'check-lg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M13.485 1.929a1 1 0 0 1 0 1.414L7 9.828 4.515 7.343a1 1 0 1 1 1.414-1.414L7 7.999l5.071-5.07a1 1 0 0 1 1.414 0z"/></svg>',
+    'check-lg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M2.5 8.5 6 12 13.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     'question-lg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M5.4 5.9a2.7 2.7 0 1 1 4.1 2.3C8.5 8.8 8 9.3 8 10.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="13" r="1.2"/></svg>',
     'remove': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M5.5 5.5v7a.5.5 0 0 0 1 0v-7a.5.5 0 0 0-1 0zM8 5.5v7a.5.5 0 0 0 1 0v-7a.5.5 0 0 0-1 0zM10.5 5.5v7a.5.5 0 0 0 1 0v-7a.5.5 0 0 0-1 0z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 1 1 0-2h3.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1H14.5a1 1 0 0 1 1 1zM5.118 4L5 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L10.882 4H5.118z"/></svg>',
     'bad': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><g transform="rotate(180 8 8)"><rect x="1" y="7" width="3" height="8" rx="0.8"/><path d="M5.5 7.5 8 1.5c1.5 0 2.5 1 2 2.5L9.5 6H13a1.5 1.5 0 0 1 1.4 2L13 13a1.5 1.5 0 0 1-1.4 1H5.5z"/></g></svg>'
