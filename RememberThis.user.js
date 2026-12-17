@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         RememberTitles
-// @version      1.6.4
+// @version      1.6.5
 // @description  Remember media titles and mark them
 // @match        https://sukebei.nyaa.si/*
 // @match        https://supjav.com/ja/*
@@ -483,6 +483,10 @@
     console.log(`[RemT] Element Path: BODY > ${tags}`);
   }
 
+  function findItem(pt) {
+    return menu.find(item => item.point !== undefined && item.point === pt);
+  }
+
   function sign(parent = document.body) {
     [...parent.children].forEach(element => {
       const f_tags = ['A', 'H1', 'H2', 'H3', 'STRONG'];
@@ -492,8 +496,13 @@
           const name = firstChild.getAttribute('mark-title');
           const pt = fav_words[name];
           if (pt !== parseInt(firstChild.getAttribute('mark-point'), 10)) {
-            const item = menu.find(item => item.point === pt);
-            changeIcon(firstChild, item);
+            const item = findItem(pt);
+            if (item) {
+              changeIcon(firstChild, item);
+            } else {
+              console.warn(`[RemT] Unknown point: "${name}", ${pt} -> icon removed`);
+              firstChild.remove();
+            }
           }
           return;
         } else {
@@ -501,11 +510,14 @@
           if (name != null) {
             const pt = fav_words[name];
             if (pt != null) {
-              const item = menu.find(item => item.point === pt);
-              const icon = attachIcon(item, name);
-              console.log(`[RemT] Tagged: ${name}, ${pt}`);
-              element.insertBefore(icon, firstChild);
-              return;
+              const item = findItem(pt);
+              if (item) {
+                const icon = attachIcon(item, name);
+                console.log(`[RemT] Tagged: ${name}, ${pt}`);
+                element.insertBefore(icon, firstChild);
+                return;
+              }
+              console.warn(`[RemT] Unknown point: "${name}", ${pt}`);
             }
           }
         }
