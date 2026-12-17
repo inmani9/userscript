@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         RememberTitles
-// @version      1.6.5
+// @version      1.6.6
 // @description  Remember media titles and mark them
 // @match        https://sukebei.nyaa.si/*
 // @match        https://supjav.com/ja/*
@@ -548,11 +548,28 @@
     }
   }
 
+  // 메뉴의 최대 점수(소유중)를 넘는 값은 소유중으로 취급한다
+  function clampPoints() {
+    const max = Math.max(...menu.filter(m => m.point !== undefined).map(m => m.point));
+    let n = 0;
+    for (const key in fav_words) {
+      if (fav_words[key] > max) {
+        fav_words[key] = max;
+        n++;
+      }
+    }
+    if (n > 0) {
+      console.log(`[RemT] Clamped points: ${n}`);
+    }
+    return n;
+  }
+
   async function loadDic() {
     const json_ver = await GM.getValue("fav_version", 0);
     const json_words = await GM.getValue("fav_words");
     if (json_words !== null) {
       fav_words = JSON.parse(json_words);
+      const fixed = clampPoints();
       const n_words = Object.keys(fav_words).length;
       console.log(`[RemT] Stored Titles: ${n_words}`);
       if (n_words > 0) {
@@ -563,8 +580,11 @@
         for(const key in fav_words) {
           fav_words[key] += 1;
         }
+        clampPoints();
         console.log('[RemT] Migration Done');
         await GM.setValue("fav_version", fav_ver);
+        await GM.setValue("fav_words", JSON.stringify(fav_words));
+      } else if (fixed > 0) {
         await GM.setValue("fav_words", JSON.stringify(fav_words));
       }
     }
