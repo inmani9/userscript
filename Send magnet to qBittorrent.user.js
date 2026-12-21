@@ -3,6 +3,7 @@
 // @encoding    utf-8
 // @namespace   https://github.com/inmani9
 // @downloadURL https://raw.githubusercontent.com/inmani9/userscript/main/magnet_link.js
+// @updateURL   https://raw.githubusercontent.com/inmani9/userscript/main/Send%20magnet%20to%20qBittorrent.user.js
 // @match       https://nyaa.si/*
 // @match       https://sukebei.nyaa.si/*
 // @grant       GM_getValue

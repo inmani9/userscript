@@ -1,6 +1,7 @@
 // ==UserScript==
 // @name         RememberTitles
 // @version      1.6.7
+// @updateURL    https://raw.githubusercontent.com/inmani9/userscript/main/RememberThis.user.js
 // @description  Remember media titles and mark them
 // @match        https://sukebei.nyaa.si/*
 // @match        https://supjav.com/ja/*

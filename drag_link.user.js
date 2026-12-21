@@ -3,6 +3,7 @@
 // @encoding    utf-8
 // @namespace   https://github.com/inmani9
 // @downloadURL https://raw.githubusercontent.com/inmani9/userscript/main/drag_link.user.js
+// @updateURL   https://raw.githubusercontent.com/inmani9/userscript/main/drag_link.user.js
 // @version     1.1.7
 // @author      BJ
 // @match        *://*/*

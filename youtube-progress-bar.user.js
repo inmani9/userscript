@@ -3,6 +3,7 @@
 // @encoding     utf-8
 // @namespace    https://github.com/inmani9
 // @downloadURL  https://raw.githubusercontent.com/inmani9/userscript/main/youtube-progress-bar.user.js
+// @updateURL    https://raw.githubusercontent.com/inmani9/userscript/main/youtube-progress-bar.user.js
 // @version      1.3
 // @author       BJ
 // @match        https://www.youtube.com/*
