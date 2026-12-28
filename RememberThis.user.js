@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         RememberTitles
-// @version      1.6.8
+// @version      1.6.9
 // @updateURL    https://raw.githubusercontent.com/inmani9/userscript/main/RememberThis.user.js
 // @description  Remember media titles and mark them
 // @match        https://sukebei.nyaa.si/*
@@ -19,6 +19,9 @@
 
 (function() {
   'use strict';
+
+  const DEBUG = false; // true 면 제목 추출·마킹 과정을 콘솔에 남긴다
+  const debug = DEBUG ? console.debug.bind(console) : () => {};
 
   const channel = new BroadcastChannel('RemT_WordSync');
 
@@ -401,18 +404,18 @@
       if (match !== null) {
         if (match[1]) { // FC2
           const name = `FC2-${match[2]}`;
-          console.debug(`[RemT] TITLE: ${name} -> ${is_jav(name) ? 'AV' : 'Unknown'}`);
+          debug(`[RemT] TITLE: ${name} -> ${is_jav(name) ? 'AV' : 'Unknown'}`);
           return name;
         } else if (match[3]) { // PPV
           const name = `FC2-${match[3]}`;
-          console.debug(`[RemT] TITLE: ${name} -> ${is_jav(name) ? 'AV' : 'Unknown'}`);
+          debug(`[RemT] TITLE: ${name} -> ${is_jav(name) ? 'AV' : 'Unknown'}`);
           return name;
         } else { // OTHERS
           const r_prefix = /[A-Z]+\d*/;
           const prefix = match[4].toUpperCase();
           if (r_prefix.test(prefix)) {
             const name = `${prefix}-${match[5]}`;
-            console.debug(`[RemT] TITLE: ${name} -> ${is_jav(name) ? 'AV' : 'Unknown'}`);
+            debug(`[RemT] TITLE: ${name} -> ${is_jav(name) ? 'AV' : 'Unknown'}`);
             return name;
           }
         }
@@ -421,17 +424,17 @@
       match = r_oldav.exec(content);
       if (match !== null) {
         const name = `${match[2]}-${match[1]}`;
-        console.debug(`[RemT] TITLE: ${name} -> ${is_jav(name) ? 'AV' : 'Unknown'}`);
+        debug(`[RemT] TITLE: ${name} -> ${is_jav(name) ? 'AV' : 'Unknown'}`);
         return name;
       }
 
       match = r_novel.exec(content);
       if (match !== null) {
         const novel_title = rtrim(match[1]);
-        console.debug(`[RemT] Extract: "${content}" ==> "${novel_title}"`);
+        debug(`[RemT] Extract: "${content}" ==> "${novel_title}"`);
         return novel_title;
       } else {
-        console.debug(`[RemT] Extract: "${content}" ==> FAILED!`);
+        debug(`[RemT] Extract: "${content}" ==> FAILED!`);
       }
     }
     return null;
@@ -490,50 +493,79 @@
     return menu.find(item => item.point !== undefined && item.point === pt);
   }
 
-  function sign(parent = document.body) {
-    [...parent.children].forEach(element => {
-      const f_tags = ['A', 'H1', 'H2', 'H3', 'STRONG'];
-      if (f_tags.includes(element.tagName) && element.innerText.trim().length > 0) {
-        const firstChild = element.firstChild;
-        if (firstChild.nodeType == Node.ELEMENT_NODE && firstChild.getAttribute('mark-title') != null) {
-          const name = firstChild.getAttribute('mark-title');
-          const pt = fav_words[name];
-          if (pt !== parseInt(firstChild.getAttribute('mark-point'), 10)) {
-            const item = findItem(pt);
-            if (item) {
-              changeIcon(firstChild, item);
-            } else {
-              console.warn(`[RemT] Unknown point: "${name}", ${pt} -> icon removed`);
-              firstChild.remove();
-            }
-          }
-          return;
+  const mark_tags = ['A', 'H1', 'H2', 'H3', 'STRONG'];
+
+  // 요소 하나를 마킹/갱신한다. 아이콘이 있어 하위를 볼 필요가 없으면 true
+  function markElement(element) {
+    // innerText 는 레이아웃을 계산시키므로 빈 요소 확인에는 textContent 를 쓴다
+    if (!mark_tags.includes(element.tagName) || element.textContent.trim().length === 0) {
+      return false;
+    }
+    const firstChild = element.firstChild;
+    if (firstChild.nodeType == Node.ELEMENT_NODE && firstChild.getAttribute('mark-title') != null) {
+      const name = firstChild.getAttribute('mark-title');
+      const pt = fav_words[name];
+      if (pt !== parseInt(firstChild.getAttribute('mark-point'), 10)) {
+        const item = findItem(pt);
+        if (item) {
+          changeIcon(firstChild, item);
         } else {
-          const name = getName(element);
-          if (name != null) {
-            const pt = fav_words[name];
-            if (pt != null) {
-              const item = findItem(pt);
-              if (item) {
-                const icon = attachIcon(item, name);
-                console.log(`[RemT] Tagged: ${name}, ${pt}`);
-                element.insertBefore(icon, firstChild);
-                return;
-              }
-              console.warn(`[RemT] Unknown point: "${name}", ${pt}`);
-            }
-          }
+          console.warn(`[RemT] Unknown point: "${name}", ${pt} -> icon removed`);
+          firstChild.remove();
         }
-      } else if (element.tagName == 'ASIDE') {
+      }
+      return true;
+    }
+    const name = getName(element);
+    if (name != null) {
+      const pt = fav_words[name];
+      if (pt != null) {
+        const item = findItem(pt);
+        if (item) {
+          const icon = attachIcon(item, name);
+          debug(`[RemT] Tagged: ${name}, ${pt}`);
+          element.insertBefore(icon, firstChild);
+          return true;
+        }
+        console.warn(`[RemT] Unknown point: "${name}", ${pt}`);
+      }
+    }
+    return false;
+  }
+
+  function sign(element) {
+    if (element.tagName === 'ASIDE' || markElement(element)) {
+      return;
+    }
+    [...element.children].forEach(sign);
+  }
+
+  // 새로 추가되거나 바뀐 부분만 마킹한다. 상위 요소가 마킹 대상일 수 있어 위에서부터 확인한다
+  function signChanged(node) {
+    if (!node.isConnected || !document.body.contains(node)) {
+      return;
+    }
+    const path = [];
+    for (let e = node.parentElement; e && e !== document.body; e = e.parentElement) {
+      path.push(e);
+    }
+    for (let i = path.length - 1; i >= 0; i--) {
+      if (path[i].tagName === 'ASIDE' || markElement(path[i])) {
         return;
       }
-      sign(element);
-    });
+    }
+    if (node === document.body) {
+      [...node.children].forEach(sign);
+    } else {
+      sign(node);
+    }
   }
 
   function markAll() {
     let time1 = performance.now();
-    sign();
+    if (document.body) {
+      [...document.body.children].forEach(sign);
+    }
     let time2 = performance.now();
     console.log(`[RemT] Marking: ${time2 - time1}ms`);
   }
@@ -674,39 +706,54 @@
   }
 
   channel.onmessage = (event) => {
-    if (event.data.type === 'UPDATE') {
+    // 숨은 탭은 보이게 될 때 visibilitychange 에서 다시 읽는다
+    if (event.data.type === 'UPDATE' && !document.hidden) {
       start();
     }
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    console.debug('[RemT] PAGE LOADED!');
+    debug('[RemT] PAGE LOADED!');
     start();
   });
 
   document.addEventListener('visibilitychange', () => {
-    console.debug('[RemT] PAGE CHANGE!');
+    if (document.hidden) return;
+    debug('[RemT] PAGE CHANGE!');
     start();
   });
 
   window.addEventListener('pageshow', function(event) {
     if (event.persisted || performance.navigation.type === 2) {
-      console.debug('[RemT] HISTORY BACK!');
+      debug('[RemT] HISTORY BACK!');
       start();
     }
   });
 
-  document.addEventListener('mousemove', (event) => {
+  // 같은 요소 위에서 움직일 때 이름을 다시 추출하지 않는다 (내용이 바뀌면 다시 추출)
+  const hover_names = new WeakMap();
+  function getHoverName(element) {
+    const text = element.textContent;
+    let cached = hover_names.get(element);
+    if (!cached || cached.text !== text) {
+      cached = { text, name: getName(element) };
+      hover_names.set(element, cached);
+    }
+    return cached.name;
+  }
+
+  function onMouseMove(event) {
     const element = document.elementFromPoint(event.clientX, event.clientY);
+    if (!element) return;
     const cursor_x = window.scrollX + event.clientX;
     if (element != fav_element) {
       if (filter(element)) {
         fav_element = element;
-        const name = getName(element);
+        const name = getHoverName(element);
         if (name) {
           const rect = element.getBoundingClientRect();
           const textWidth = computedWidth(element);
-          console.debug(`[RemT] textWidth: ${textWidth}px, left: ${rect.left}, cursor x: ${cursor_x}`);
+          debug(`[RemT] textWidth: ${textWidth}px, left: ${rect.left}, cursor x: ${cursor_x}`);
 
           if (event.clientX < rect.left || event.clientX > rect.left + textWidth) {
             fav_element = null;
@@ -718,7 +765,7 @@
             popupX = popupX - 20;
           }
           let popupY = rect.top + window.scrollY;
-          hierachy(element);
+          if (DEBUG) hierachy(element);
           if (rect.height < 20) {
             showPopup(popupX, popupY - 44, name);
           } else {
@@ -741,6 +788,20 @@
         }
       }
     }
+  }
+
+  // mousemove 는 프레임당 한 번만, 마지막 위치로 처리한다
+  let last_move = null;
+  document.addEventListener('mousemove', (event) => {
+    const scheduled = last_move !== null;
+    last_move = event;
+    if (!scheduled) {
+      requestAnimationFrame(() => {
+        const move = last_move;
+        last_move = null;
+        onMouseMove(move);
+      });
+    }
   });
 
   document.addEventListener('mousedown', (event) => {
@@ -749,14 +810,50 @@
     }
   });
 
-  // Dynamic update helper: observe DOM changes and rerun marking (debounced)
+  // 바뀐 부분만 마킹한다. 계속 바뀌는 페이지에서도 MAX_WAIT 안에는 처리한다
   (function() {
+    const DELAY = 200;
+    const MAX_WAIT = 1000;
+    const changed = new Set();
     let moTimer = null;
-    const mo = new MutationObserver(() => {
+    let firstChange = 0;
+
+    function isIcon(node) {
+      return node.nodeType === Node.ELEMENT_NODE && node.classList.contains('fav-mark-icon');
+    }
+
+    function flush() {
+      moTimer = null;
+      const nodes = new Set(changed);
+      changed.clear();
+      try {
+        nodes.forEach((node) => {
+          // 상위 요소도 바뀌었으면 거기서 함께 처리된다
+          for (let e = node.parentElement; e; e = e.parentElement) {
+            if (nodes.has(e)) return;
+          }
+          signChanged(node);
+        });
+      } catch(e) { console.error('[RemT] mark err', e); }
+    }
+
+    const mo = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            if (!isIcon(node)) changed.add(node);
+          } else if (node.nodeType === Node.TEXT_NODE && record.target !== document.body) {
+            changed.add(record.target);
+          }
+        }
+        // 사이트가 아이콘을 지운 경우 다시 붙인다
+        if ([...record.removedNodes].some(isIcon)) changed.add(record.target);
+      }
+      if (changed.size === 0) return;
+      const now = performance.now();
+      if (moTimer === null) firstChange = now;
       clearTimeout(moTimer);
-      moTimer = setTimeout(() => {
-        try { markAll(); } catch(e){ console.error('[RemT] markAll err', e); }
-      }, 200);
+      moTimer = setTimeout(flush, Math.max(0, Math.min(DELAY, firstChange + MAX_WAIT - now)));
     });
     function ensureObserver() {
       try {
