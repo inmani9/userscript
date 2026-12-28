@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         RememberTitles
-// @version      1.6.9
+// @version      1.6.10
 // @updateURL    https://raw.githubusercontent.com/inmani9/userscript/main/RememberThis.user.js
 // @description  Remember media titles and mark them
 // @match        https://sukebei.nyaa.si/*
@@ -156,7 +156,7 @@
             const name = fav_menu.lastChild.innerText;
             if (name != null) {
               // 로컬 파일 검색에는 표시용 접두어를 빼고 보낸다
-              get_file_list(fav_element, name.startsWith(av_prefix) ? name.substring(av_prefix.length) : name)
+              get_file_list(fav_menu.target, name.startsWith(av_prefix) ? name.substring(av_prefix.length) : name)
               if (window.navigator.userAgent.includes('Firefox') || name.length < av_prefix.length || !name.startsWith(av_prefix)) {
                 window.open(`${google_search}${encodeURIComponent(name)}`, '_blank');
               } else {
@@ -652,6 +652,7 @@
       } else {
         fav_menu.lastChild.innerText = name;
       }
+      fav_menu.target = fav_element;
       fav_menu.classList.remove('hiding');
       fav_menu.style.top = `${y}px`; // 선택된 텍스트 위에 표시
       fav_menu.style.display = 'block';
@@ -694,10 +695,12 @@
     return false;
   }
 
-  function computedWidth(element) {
+  // 가로 위치가 글자가 있는 범위 안인지
+  function isOverText(element, clientX) {
     const range = document.createRange();
     range.selectNodeContents(element);
-    return range.getBoundingClientRect().width;
+    const rect = range.getBoundingClientRect();
+    return clientX >= rect.left && clientX <= rect.right;
   }
 
   function start() {
@@ -744,48 +747,34 @@
 
   function onMouseMove(event) {
     const element = document.elementFromPoint(event.clientX, event.clientY);
-    if (!element) return;
-    const cursor_x = window.scrollX + event.clientX;
-    if (element != fav_element) {
-      if (filter(element)) {
-        fav_element = element;
-        const name = getHoverName(element);
-        if (name) {
+    if (!element || !fav_menu || fav_menu.contains(element)) return;
+
+    if (filter(element)) {
+      const name = getHoverName(element);
+      if (name && isOverText(element, event.clientX)) {
+        const cursor_x = window.scrollX + event.clientX;
+        if (element !== fav_element) {
+          fav_element = element;
           const rect = element.getBoundingClientRect();
-          const textWidth = computedWidth(element);
-          debug(`[RemT] textWidth: ${textWidth}px, left: ${rect.left}, cursor x: ${cursor_x}`);
-
-          if (event.clientX < rect.left || event.clientX > rect.left + textWidth) {
-            fav_element = null;
-            return;
-          }
-
-          let popupX = window.scrollX + event.clientX;
-          if (popupX > 20) {
-            popupX = popupX - 20;
-          }
-          let popupY = rect.top + window.scrollY;
+          const popupX = cursor_x > 20 ? cursor_x - 20 : cursor_x;
+          const popupY = rect.top + window.scrollY;
           if (DEBUG) hierachy(element);
-          if (rect.height < 20) {
-            showPopup(popupX, popupY - 44, name);
-          } else {
-            showPopup(popupX, popupY - 40, name);
+          showPopup(popupX, popupY - (rect.height < 20 ? 44 : 40), name);
+        } else if (fav_menu.style.display === 'block') {
+          const rect = fav_menu.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX > rect.right) {
+            setPopupX(cursor_x > 16 ? cursor_x - 16 : cursor_x);
           }
-        } else {
-          fav_element = null;
         }
       } else if (fav_element) {
-          const rect = fav_element.getBoundingClientRect();
-          if (event.clientY > rect.top + rect.height + 16) {
-              hidePopup(100);
-          }
+        hidePopup(100); // 글자가 없는 부분
       }
     } else if (fav_element) {
-      if (fav_menu.style && fav_menu.style.display === 'block') {
-        const rect = fav_menu.getBoundingClientRect();
-        if (cursor_x < rect.x || cursor_x > rect.left + rect.width) {
-          setPopupX(cursor_x > 16 ? cursor_x - 16 : cursor_x);
-        }
+      // 제목 아래로 벗어났거나, 제목과 같은 높이에서 글자 범위를 벗어난 경우
+      const rect = fav_element.getBoundingClientRect();
+      const beside = event.clientY >= rect.top && event.clientY <= rect.bottom && !isOverText(fav_element, event.clientX);
+      if (beside || event.clientY > rect.bottom + 16) {
+        hidePopup(100);
       }
     }
   }
