@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         RememberTitles
-// @version      1.6.7
+// @version      1.6.8
 // @updateURL    https://raw.githubusercontent.com/inmani9/userscript/main/RememberThis.user.js
 // @description  Remember media titles and mark them
 // @match        https://sukebei.nyaa.si/*
@@ -152,7 +152,8 @@
           button.addEventListener('click', () => {
             const name = fav_menu.lastChild.innerText;
             if (name != null) {
-              get_file_list(fav_element, name)
+              // 로컬 파일 검색에는 표시용 접두어를 빼고 보낸다
+              get_file_list(fav_element, name.startsWith(av_prefix) ? name.substring(av_prefix.length) : name)
               if (window.navigator.userAgent.includes('Firefox') || name.length < av_prefix.length || !name.startsWith(av_prefix)) {
                 window.open(`${google_search}${encodeURIComponent(name)}`, '_blank');
               } else {
@@ -235,6 +236,7 @@
     #custom-selection-popup {
         display: none;
         position: absolute;
+        width: max-content; /* 오른쪽 끝에서 줄바꿈 방지 */
         z-index: 99999;
         padding: 2px;
         background-color: #fff;
@@ -539,6 +541,12 @@
   async function addWord(name, point) {
     console.log(`[RemT] add new word ("${name}", ${point})`);
     if (name) {
+      // 다른 탭/사이트에서 저장한 항목을 덮어쓰지 않도록 저장소를 다시 읽는다
+      const stored = await GM.getValue("fav_words");
+      if (stored) {
+        fav_words = JSON.parse(stored);
+        clampPoints();
+      }
       fav_words[name] = point;
       await GM.setValue("fav_version", fav_ver);
       await GM.setValue("fav_words", JSON.stringify(fav_words));
@@ -568,7 +576,7 @@
   async function loadDic() {
     const json_ver = await GM.getValue("fav_version", 0);
     const json_words = await GM.getValue("fav_words");
-    if (json_words !== null) {
+    if (json_words) { // 처음 설치하면 undefined
       fav_words = JSON.parse(json_words);
       const fixed = clampPoints();
       const n_words = Object.keys(fav_words).length;
@@ -591,6 +599,13 @@
     }
   }
 
+  // 팝업이 화면 좌우를 벗어나지 않도록 가로 위치를 정한다 (팝업이 표시된 상태에서 호출)
+  function setPopupX(x) {
+    const min = window.scrollX;
+    const max = min + document.documentElement.clientWidth - fav_menu.offsetWidth - 8; // 8: 그림자 여백
+    fav_menu.style.left = `${Math.max(min, Math.min(x, max))}px`;
+  }
+
   function showPopup(x, y, name) {
     clearTimeout(hideTimer);
     if (fav_menu !== null) {
@@ -606,9 +621,9 @@
         fav_menu.lastChild.innerText = name;
       }
       fav_menu.classList.remove('hiding');
-      fav_menu.style.left = `${x}px`;
       fav_menu.style.top = `${y}px`; // 선택된 텍스트 위에 표시
       fav_menu.style.display = 'block';
+      setPopupX(x);
     } else {
       console.error('[RemT] Cannot show popup-menu');
     }
@@ -722,7 +737,7 @@
       if (fav_menu.style && fav_menu.style.display === 'block') {
         const rect = fav_menu.getBoundingClientRect();
         if (cursor_x < rect.x || cursor_x > rect.left + rect.width) {
-          fav_menu.style.left = `${cursor_x > 16 ? cursor_x - 16 : cursor_x}px`;
+          setPopupX(cursor_x > 16 ? cursor_x - 16 : cursor_x);
         }
       }
     }

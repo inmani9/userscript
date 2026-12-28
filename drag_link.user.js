@@ -4,7 +4,7 @@
 // @namespace   https://github.com/inmani9
 // @downloadURL https://raw.githubusercontent.com/inmani9/userscript/main/drag_link.user.js
 // @updateURL   https://raw.githubusercontent.com/inmani9/userscript/main/drag_link.user.js
-// @version     1.1.7
+// @version     1.1.8
 // @author      BJ
 // @match        *://*/*
 // @description     Open link based on drag
@@ -105,6 +105,13 @@
       } else if (tagName === 'IMG') {
         found_img_url = element.src;
       } else if (tagName === 'VIDEO') {
+        // 링크 안의 video 는 동영상 주소 대신 링크를 연다
+        const anchor = element.closest('a[href]');
+        if (anchor && anchor.href.startsWith('http')) {
+          found_link_url = anchor.href;
+          dragging = true;
+          break;
+        }
         const src = element.src || (element.querySelector('source') && element.querySelector('source').src);
         console.debug(`[DR] LINK: ${src}`);
         if (src && src.startsWith('http')) {
